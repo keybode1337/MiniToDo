@@ -1,175 +1,977 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="author" content="Martin Kasan">
-  <title>To-Do List</title>
+  <title>My Portfolio Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --lightgreen: #9ef7b7;
-      --verylightgray: #ededed;
-      --bg-light: #f3f4f6;
-      --bg-dark: #1f2937;
-      --text-light: #111827;
-      --text-dark: #f9fafb;
-      --card-light: #ffffff;
-      --card-dark: #374151;
-      --border-light: #e5e7eb;
-      --border-dark: #4b5563;
+      color-scheme: light dark;
+      --bg-gradient: linear-gradient(145deg, #0f172a 0%, #1e293b 35%, #334155 100%);
+      --bg-surface: rgba(255, 255, 255, 0.08);
+      --bg-panel: rgba(15, 23, 42, 0.65);
+      --card-blur: blur(14px);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-inverse: #f8fafc;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #22c55e;
+      --danger: #f87171;
+      --warning: #facc15;
+      --border: rgba(148, 163, 184, 0.35);
+      --shadow: 0 24px 45px rgba(15, 23, 42, 0.25);
     }
+
+    body.light {
+      --bg-gradient: radial-gradient(circle at 10% 20%, #dbeafe 0%, #eff6ff 45%, #e2e8f0 100%);
+      --bg-surface: rgba(255, 255, 255, 0.9);
+      --bg-panel: rgba(255, 255, 255, 0.8);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-inverse: #0f172a;
+      --border: rgba(15, 23, 42, 0.08);
+      --shadow: 0 24px 45px rgba(15, 23, 42, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: sans-serif;
-      background-color: var(--bg-light);
-      color: var(--text-light);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-inverse);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 2rem;
-      transition: background-color 0.3s, color 0.3s;
+      padding: clamp(1.5rem, 3vw, 3rem);
+      transition: background 0.6s ease, color 0.3s ease;
     }
-    body.dark {
-      background-color: var(--bg-dark);
-      color: var(--text-dark);
+
+    .app-shell {
+      width: min(1120px, 100%);
+      display: grid;
+      gap: clamp(1.5rem, 3vw, 2rem);
     }
-    .container {
-      width: 100%;
-      max-width: 480px;
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
     }
-    input[type="text"] {
-      width: 100%;
-      padding: 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 0.5rem;
-      font-size: 1rem;
-      margin-bottom: 1rem;
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
     }
-    button {
-      padding: 0.5rem 1rem;
-      border: none;
-      border-radius: 0.5rem;
-      background-color: #d1d5db;
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0;
+      color: rgba(248, 250, 252, 0.7);
+      max-width: 32rem;
+      font-size: 0.95rem;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    button, select {
+      font: inherit;
+    }
+
+    .button {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+      color: inherit;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      backdrop-filter: var(--card-blur);
       cursor: pointer;
-      transition: background-color 0.2s;
-    }
-    button:hover {
-      background-color: #cbd5e1;
-    }
-    .task {
-      background-color: var(--card-light);
-      border: 1px solid var(--border-light);
-      border-radius: 0.5rem;
-      padding: 1rem;
-      margin-bottom: 0.5rem;
-      display: flex;
-      justify-content: space-between;
+      transition: transform 0.2s ease, background 0.3s ease, border-color 0.3s ease;
+      display: inline-flex;
       align-items: center;
-      transition: background-color 0.2s;
+      gap: 0.35rem;
     }
-    .task:hover {
-      background-color: var(--verylightgray);
+
+    body.light .button {
+      background: rgba(255, 255, 255, 0.75);
     }
-    .task.done {
-      background-color: var(--lightgreen);
-      text-decoration: line-through;
+
+    .button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.12);
     }
-    .dark .task {
-      background-color: var(--card-dark);
-      border-color: var(--border-dark);
+
+    .card {
+      background: var(--bg-panel);
+      border-radius: 1.5rem;
+      padding: clamp(1.25rem, 3vw, 2rem);
+      border: 1px solid var(--border);
+      backdrop-filter: var(--card-blur);
+      box-shadow: var(--shadow);
     }
-    .dark .task:hover {
-      background-color: #2d3748;
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: clamp(1rem, 2vw, 1.5rem);
     }
-    .dark .task.done {
-      background-color: var(--lightgreen);
+
+    .summary-grid {
+      display: grid;
+      gap: clamp(0.75rem, 2vw, 1.1rem);
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     }
-    .task button {
-      margin-left: 0.5rem;
-    }
-    .counter {
-      margin-bottom: 1rem;
-      font-weight: bold;
-    }
-    .top-controls {
+
+    .metric {
+      padding: 1rem 1.2rem;
+      border-radius: 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.35);
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-height: 100px;
+    }
+
+    body.light .metric {
+      background: rgba(248, 250, 252, 0.7);
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+
+    .metric h3 {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: rgba(248, 250, 252, 0.75);
+    }
+
+    body.light .metric h3 {
+      color: var(--text-secondary);
+    }
+
+    .metric strong {
+      font-size: 1.45rem;
+      letter-spacing: -0.01em;
+    }
+
+    .metric span {
+      font-size: 0.85rem;
+      color: rgba(248, 250, 252, 0.65);
+    }
+
+    body.light .metric span {
+      color: rgba(15, 23, 42, 0.5);
+    }
+
+    form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.85rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+      color: rgba(248, 250, 252, 0.75);
+    }
+
+    body.light label {
+      color: rgba(15, 23, 42, 0.65);
+    }
+
+    input, select {
+      border-radius: 0.85rem;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.35);
+      color: inherit;
+      padding: 0.65rem 0.85rem;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.2s ease, background 0.3s ease;
+    }
+
+    body.light input,
+    body.light select {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+
+    .button.secondary {
+      background: transparent;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding-bottom: 0.75rem;
+      color: rgba(148, 163, 184, 0.9);
+    }
+
+    tbody td {
+      padding: 0.9rem 0 1.1rem 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .symbol-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .symbol-cell strong {
+      font-size: 1.05rem;
+    }
+
+    .symbol-cell span {
+      font-size: 0.8rem;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    .value-positive {
+      color: var(--success);
+    }
+
+    .value-negative {
+      color: var(--danger);
+    }
+
+    .table-actions {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .icon-button {
+      border-radius: 0.65rem;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      display: inline-flex;
       align-items: center;
-      margin-bottom: 1rem;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    body.light .icon-button {
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .icon-button:hover {
+      transform: translateY(-1px);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.85rem;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    .status-bar span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .feedback {
+      margin-top: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.85rem;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.info {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .feedback.error {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+    }
+
+    body.light .feedback.info {
+      color: #0369a1;
+    }
+
+    body.light .feedback.error {
+      color: #b91c1c;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: rgba(148, 163, 184, 0.75);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .actions {
+        justify-content: space-between;
+      }
+
+      table thead {
+        display: none;
+      }
+
+      table,
+      tbody,
+      tr,
+      td {
+        display: block;
+        width: 100%;
+      }
+
+      tbody tr {
+        padding: 1rem 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      }
+
+      tbody td {
+        padding: 0.4rem 0;
+        border-bottom: none;
+      }
+
+      .table-actions {
+        margin-top: 0.75rem;
+      }
+
+      .status-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="top-controls">
-      <h1>To-Do List</h1>
-      <button onclick="toggleDarkMode()">🌓</button>
+<body class="light">
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <h1>Portfolio Pulse</h1>
+        <p>Curate your custom stock watchlist, track performance, and stay within the Finnhub free tier limits with intelligent request pacing.</p>
+      </div>
+      <div class="actions">
+        <label for="refreshInterval" style="display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;color:rgba(248,250,252,0.75);">
+          Auto refresh
+          <select id="refreshInterval" class="button" style="padding-right:2rem;">
+            <option value="0">Off</option>
+            <option value="30000">30 s</option>
+            <option value="60000">1 min</option>
+            <option value="120000">2 min</option>
+          </select>
+        </label>
+        <button id="refreshButton" class="button" type="button">↻ Refresh now</button>
+        <button id="themeToggle" class="button" type="button">🌞 Theme</button>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="summary-heading">
+      <h2 id="summary-heading" style="margin-top:0;margin-bottom:1.1rem;font-size:1.2rem;font-weight:600;">Portfolio snapshot</h2>
+      <div class="summary-grid">
+        <div class="metric">
+          <h3>Market value</h3>
+          <strong id="totalValue">$0.00</strong>
+          <span>Current total based on live quotes.</span>
+        </div>
+        <div class="metric">
+          <h3>Total cost</h3>
+          <strong id="totalCost">$0.00</strong>
+          <span>What you've invested so far.</span>
+        </div>
+        <div class="metric">
+          <h3>Overall return</h3>
+          <strong id="totalReturn">$0.00</strong>
+          <span id="totalReturnPct">0.00%</span>
+        </div>
+        <div class="metric">
+          <h3>Day change</h3>
+          <strong id="dayChange">$0.00</strong>
+          <span id="dayChangePct">0.00%</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="add-heading">
+        <h2 id="add-heading" style="margin-top:0;margin-bottom:1rem;font-size:1.15rem;font-weight:600;">Add or update a holding</h2>
+        <form id="holdingForm">
+          <div class="form-grid">
+            <label>
+              Ticker symbol
+              <input id="symbolInput" name="symbol" placeholder="e.g. AAPL" autocomplete="off" required />
+            </label>
+            <label>
+              Shares owned
+              <input id="quantityInput" name="quantity" type="number" min="0" step="0.01" required />
+            </label>
+            <label>
+              Average cost (USD)
+              <input id="costInput" name="cost" type="number" min="0" step="0.01" required />
+            </label>
+            <label>
+              Notes (optional)
+              <input id="noteInput" name="note" placeholder="Long-term, swing trade…" maxlength="80" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button id="cancelEdit" type="button" class="button secondary" style="display:none;">Cancel</button>
+            <button type="submit" class="button" id="submitButton">Save holding</button>
+          </div>
+        </form>
+        <div id="formFeedback" class="feedback"></div>
+      </section>
+
+      <section class="card" aria-labelledby="health-heading">
+        <h2 id="health-heading" style="margin-top:0;margin-bottom:1rem;font-size:1.15rem;font-weight:600;">Request health</h2>
+        <p style="margin-top:0;color:rgba(248,250,252,0.75);font-size:0.9rem;">Finnhub allows up to 60 calls per minute. Portfolio Pulse batches refreshes and caches quotes for 30 seconds to keep you compliant.</p>
+        <ul style="list-style:none;padding:0;margin:1rem 0 0 0;display:grid;gap:0.75rem;font-size:0.9rem;color:rgba(248,250,252,0.8);">
+          <li>• Cached quotes refresh window: <strong>30 seconds</strong></li>
+          <li>• Company profiles cached for <strong>12 hours</strong></li>
+          <li>• Request queue enforces ~1 request/second cadence</li>
+          <li>• Manual refresh overrides cache instantly</li>
+        </ul>
+      </section>
     </div>
-    <p class="counter">Otevřené: <span id="openCount">0</span> | Hotové: <span id="doneCount">0</span></p>
-    <input type="text" id="taskInput" placeholder="Přidat nový úkol..." />
-    <button onclick="addTask()">Přidat</button>
-    <div id="taskList"></div>
+
+    <section class="card" aria-labelledby="portfolio-heading">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <h2 id="portfolio-heading" style="margin:0;font-size:1.15rem;font-weight:600;">Your holdings</h2>
+          <p style="margin:0.35rem 0 0 0;color:rgba(148,163,184,0.85);font-size:0.9rem;">Track quantity, cost basis, and real-time performance.</p>
+        </div>
+        <span id="holdingCount" style="font-size:0.85rem;color:rgba(148,163,184,0.8);"></span>
+      </div>
+      <div class="table-wrapper">
+        <table aria-describedby="portfolio-heading">
+          <thead>
+            <tr>
+              <th scope="col">Symbol</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Avg Cost</th>
+              <th scope="col">Last Price</th>
+              <th scope="col">Day Δ</th>
+              <th scope="col">Market Value</th>
+              <th scope="col">P/L</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state">No holdings yet. Add your first ticker to start tracking.</div>
+      </div>
+      <div class="status-bar">
+        <span>Last updated: <strong id="lastUpdated">–</strong></span>
+        <span>Queued requests: <strong id="queueSize">0</strong></span>
+      </div>
+    </section>
   </div>
 
   <script>
-    const taskList = document.getElementById('taskList');
-    const taskInput = document.getElementById('taskInput');
-    const openCount = document.getElementById('openCount');
-    const doneCount = document.getElementById('doneCount');
-    let tasks = [];
-    let confirmDeleteIndex = null;
+    const API_KEY = 'd3ol1f1r01quo6o4rl60d3ol1f1r01quo6o4rl6g';
+    const API_BASE = 'https://finnhub.io/api/v1';
+    const STORAGE_KEY = 'portfolio-pulse-holdings';
+    const QUOTE_TTL = 30 * 1000;
+    const PROFILE_TTL = 12 * 60 * 60 * 1000;
+    const RATE_INTERVAL = 1100; // ~54 calls/minute to stay safe
 
-    function addTask() {
-      const text = taskInput.value.trim();
-      if (text) {
-        tasks.push({ text, done: false });
-        taskInput.value = '';
-        renderTasks();
-      }
-    }
+    let holdings = loadHoldings();
+    let editingSymbol = null;
+    let autoRefreshTimer = null;
 
-    function toggleDone(index) {
-      tasks[index].done = !tasks[index].done;
-      renderTasks();
-    }
+    const quoteCache = new Map();
+    const profileCache = new Map();
+    const requestQueue = [];
+    let queueBusy = false;
+    let lastRequestAt = 0;
 
-    function deleteTask(index) {
-      if (confirmDeleteIndex === index) {
-        tasks.splice(index, 1);
-        confirmDeleteIndex = null;
-      } else {
-        confirmDeleteIndex = index;
-      }
-      renderTasks();
-    }
+    const form = document.getElementById('holdingForm');
+    const symbolInput = document.getElementById('symbolInput');
+    const quantityInput = document.getElementById('quantityInput');
+    const costInput = document.getElementById('costInput');
+    const noteInput = document.getElementById('noteInput');
+    const submitButton = document.getElementById('submitButton');
+    const cancelEditBtn = document.getElementById('cancelEdit');
+    const formFeedback = document.getElementById('formFeedback');
 
-    function renderTasks() {
-      taskList.innerHTML = '';
-      let open = 0;
-      let done = 0;
-      tasks.forEach((task, index) => {
-        const taskEl = document.createElement('div');
-        taskEl.className = 'task' + (task.done ? ' done' : '');
-        taskEl.innerHTML = `
-          <span>${task.text}</span>
-          <div>
-            <button onclick="toggleDone(${index})">✔</button>
-            <button onclick="deleteTask(${index})">${confirmDeleteIndex === index ? '🗑❌' : '🗑'}</button>
-          </div>
-        `;
-        taskList.appendChild(taskEl);
-        task.done ? done++ : open++;
-      });
-      openCount.textContent = open;
-      doneCount.textContent = done;
-    }
+    const portfolioBody = document.getElementById('portfolioBody');
+    const emptyState = document.getElementById('emptyState');
+    const holdingCount = document.getElementById('holdingCount');
 
-    taskInput.addEventListener('keypress', e => {
-      if (e.key === 'Enter') addTask();
+    const totalValueEl = document.getElementById('totalValue');
+    const totalCostEl = document.getElementById('totalCost');
+    const totalReturnEl = document.getElementById('totalReturn');
+    const totalReturnPctEl = document.getElementById('totalReturnPct');
+    const dayChangeEl = document.getElementById('dayChange');
+    const dayChangePctEl = document.getElementById('dayChangePct');
+    const lastUpdatedEl = document.getElementById('lastUpdated');
+    const queueSizeEl = document.getElementById('queueSize');
+
+    const refreshButton = document.getElementById('refreshButton');
+    const themeToggle = document.getElementById('themeToggle');
+    const refreshInterval = document.getElementById('refreshInterval');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPortfolio();
+      refreshQuotes();
+      applyStoredTheme();
     });
 
-    function toggleDarkMode() {
-      document.body.classList.toggle('dark');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await handleFormSubmit();
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+      resetForm();
+    });
+
+    refreshButton.addEventListener('click', () => {
+      refreshQuotes({ force: true });
+    });
+
+    refreshInterval.addEventListener('change', (event) => {
+      const value = Number(event.target.value);
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      if (value > 0) {
+        autoRefreshTimer = setInterval(() => refreshQuotes(), value);
+      }
+    });
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      const theme = document.body.classList.contains('light') ? 'light' : 'dark';
+      localStorage.setItem('portfolio-pulse-theme', theme);
+      themeToggle.textContent = theme === 'light' ? '🌞 Theme' : '🌙 Theme';
+    });
+
+    function applyStoredTheme() {
+      const stored = localStorage.getItem('portfolio-pulse-theme');
+      if (stored === 'dark') {
+        document.body.classList.remove('light');
+        themeToggle.textContent = '🌙 Theme';
+      } else {
+        document.body.classList.add('light');
+        themeToggle.textContent = '🌞 Theme';
+      }
+    }
+
+    function loadHoldings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (error) {
+        console.error('Unable to load holdings from storage', error);
+        return [];
+      }
+    }
+
+    function saveHoldings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(holdings));
+    }
+
+    function enqueueRequest(fn) {
+      return new Promise((resolve, reject) => {
+        requestQueue.push({ fn, resolve, reject });
+        updateQueueSize();
+        processQueue();
+      });
+    }
+
+    function updateQueueSize() {
+      queueSizeEl.textContent = requestQueue.length;
+    }
+
+    function processQueue() {
+      if (queueBusy || requestQueue.length === 0) {
+        return;
+      }
+      queueBusy = true;
+      const now = Date.now();
+      const wait = Math.max(0, RATE_INTERVAL - (now - lastRequestAt));
+      setTimeout(async () => {
+        const job = requestQueue.shift();
+        updateQueueSize();
+        try {
+          const response = await job.fn();
+          if (!response.ok) {
+            throw new Error(`Finnhub error ${response.status}`);
+          }
+          const data = await response.json();
+          job.resolve(data);
+        } catch (error) {
+          job.reject(error);
+        } finally {
+          lastRequestAt = Date.now();
+          queueBusy = false;
+          processQueue();
+        }
+      }, wait);
+    }
+
+    function buildUrl(path, params = {}) {
+      const url = new URL(`${API_BASE}${path}`);
+      url.searchParams.set('token', API_KEY);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          url.searchParams.set(key, value);
+        }
+      });
+      return url.toString();
+    }
+
+    function requestJSON(path, params) {
+      return enqueueRequest(() => fetch(buildUrl(path, params)));
+    }
+
+    async function fetchQuote(symbol, { force = false } = {}) {
+      const cached = quoteCache.get(symbol);
+      const now = Date.now();
+      if (!force && cached && now - cached.timestamp < QUOTE_TTL) {
+        return cached.data;
+      }
+      const data = await requestJSON('/quote', { symbol });
+      if (!data || typeof data.c !== 'number' || data.c === 0) {
+        throw new Error(`No quote data for ${symbol}`);
+      }
+      quoteCache.set(symbol, { data, timestamp: now });
+      return data;
+    }
+
+    async function fetchProfile(symbol) {
+      const cached = profileCache.get(symbol);
+      const now = Date.now();
+      if (cached && now - cached.timestamp < PROFILE_TTL) {
+        return cached.data;
+      }
+      const data = await requestJSON('/stock/profile2', { symbol });
+      if (data && Object.keys(data).length > 0) {
+        profileCache.set(symbol, { data, timestamp: now });
+        return data;
+      }
+      throw new Error(`Unable to load profile for ${symbol}`);
+    }
+
+    async function handleFormSubmit() {
+      const symbol = symbolInput.value.trim().toUpperCase();
+      const quantity = parseFloat(quantityInput.value);
+      const cost = parseFloat(costInput.value);
+      const note = noteInput.value.trim();
+
+      if (!symbol || Number.isNaN(quantity) || Number.isNaN(cost)) {
+        showFormFeedback('Please provide a valid symbol, quantity, and cost.', 'error');
+        return;
+      }
+
+      if (quantity < 0 || cost < 0) {
+        showFormFeedback('Quantity and cost must be positive numbers.', 'error');
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = editingSymbol ? 'Updating…' : 'Saving…';
+
+      try {
+        const [quote, profile] = await Promise.all([
+          fetchQuote(symbol, { force: true }),
+          fetchProfile(symbol).catch(() => ({ name: '', exchange: '' }))
+        ]);
+
+        const payload = {
+          symbol,
+          quantity,
+          avgCost: cost,
+          note,
+          name: profile.name || symbol,
+          exchange: profile.exchange || profile.exchangeShortName || ''
+        };
+
+        if (editingSymbol && editingSymbol !== symbol) {
+          holdings = holdings.filter((item) => item.symbol !== editingSymbol);
+        }
+
+        const existingIndex = holdings.findIndex((item) => item.symbol === symbol);
+        if (existingIndex >= 0) {
+          holdings[existingIndex] = { ...holdings[existingIndex], ...payload };
+        } else {
+          holdings.push(payload);
+        }
+
+        saveHoldings();
+        renderPortfolio();
+        await refreshQuotes({ force: true });
+        showFormFeedback(`${symbol} saved successfully.`, 'info');
+        resetForm();
+      } catch (error) {
+        console.error(error);
+        showFormFeedback(error.message || 'Failed to save holding.', 'error');
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = editingSymbol ? 'Update holding' : 'Save holding';
+      }
+    }
+
+    function showFormFeedback(message, type = 'info') {
+      formFeedback.textContent = message;
+      formFeedback.className = `feedback show ${type}`;
+      setTimeout(() => {
+        formFeedback.className = 'feedback';
+        formFeedback.textContent = '';
+      }, 4000);
+    }
+
+    function resetForm() {
+      form.reset();
+      editingSymbol = null;
+      submitButton.textContent = 'Save holding';
+      cancelEditBtn.style.display = 'none';
+    }
+
+    function renderPortfolio(quotes = {}) {
+      portfolioBody.innerHTML = '';
+      if (!holdings.length) {
+        emptyState.style.display = 'block';
+        holdingCount.textContent = '';
+        updateSummary();
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      holdingCount.textContent = `${holdings.length} holdings`;
+
+      let totalValue = 0;
+      let totalCost = 0;
+      let totalDayChangeValue = 0;
+
+      holdings.forEach((holding) => {
+        const quote = quotes[holding.symbol] || quoteCache.get(holding.symbol)?.data;
+        const currentPrice = quote ? quote.c : null;
+        const dayDelta = quote ? quote.d : null;
+        const dayPercent = quote ? quote.dp : null;
+        const marketValue = currentPrice != null ? currentPrice * holding.quantity : null;
+        const costBasis = holding.avgCost * holding.quantity;
+        const profitLoss = marketValue != null ? marketValue - costBasis : null;
+        if (marketValue != null) {
+          totalValue += marketValue;
+          totalCost += costBasis;
+        }
+        if (dayDelta != null) {
+          totalDayChangeValue += dayDelta * holding.quantity;
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="symbol-cell">
+            <strong>${holding.symbol}</strong>
+            <span>${holding.name || ''}${holding.exchange ? ` • ${holding.exchange}` : ''}${holding.note ? ` • ${holding.note}` : ''}</span>
+          </td>
+          <td>${formatNumber(holding.quantity)}</td>
+          <td>${formatCurrency(holding.avgCost)}</td>
+          <td>${currentPrice != null ? formatCurrency(currentPrice) : '—'}</td>
+          <td>${formatDailyChange(dayDelta, dayPercent)}</td>
+          <td>${marketValue != null ? formatCurrency(marketValue) : '—'}</td>
+          <td>${profitLoss != null ? formatSignedCurrency(profitLoss) : '—'}</td>
+          <td>
+            <div class="table-actions">
+              <button class="icon-button" type="button" title="Edit holding" data-action="edit" data-symbol="${holding.symbol}">✏️</button>
+              <button class="icon-button" type="button" title="Remove holding" data-action="delete" data-symbol="${holding.symbol}">🗑️</button>
+            </div>
+          </td>
+        `;
+        portfolioBody.appendChild(tr);
+      });
+
+      updateSummary({ totalValue, totalCost, totalDayChangeValue });
+    }
+
+    function updateSummary({ totalValue = 0, totalCost = 0, totalDayChangeValue = 0 } = {}) {
+      if (!totalValue && !totalCost && !totalDayChangeValue) {
+        holdings.forEach((holding) => {
+          const quote = quoteCache.get(holding.symbol)?.data;
+          const currentPrice = quote ? quote.c : null;
+          const dayDelta = quote ? quote.d : null;
+          if (currentPrice != null) {
+            totalValue += currentPrice * holding.quantity;
+            totalCost += holding.avgCost * holding.quantity;
+          }
+          if (dayDelta != null) {
+            totalDayChangeValue += dayDelta * holding.quantity;
+          }
+        });
+      }
+
+      const totalReturn = totalValue - totalCost;
+      const totalReturnPct = totalCost ? (totalReturn / totalCost) * 100 : 0;
+      const dayChangePct = totalValue ? (totalDayChangeValue / (totalValue - totalDayChangeValue)) * 100 : 0;
+
+      totalValueEl.textContent = formatCurrency(totalValue);
+      totalCostEl.textContent = formatCurrency(totalCost);
+      totalReturnEl.textContent = formatSignedCurrency(totalReturn);
+      totalReturnEl.className = totalReturn >= 0 ? 'value-positive' : 'value-negative';
+      totalReturnPctEl.textContent = `${totalReturnPct.toFixed(2)}%`;
+      totalReturnPctEl.className = totalReturn >= 0 ? 'value-positive' : 'value-negative';
+
+      dayChangeEl.textContent = formatSignedCurrency(totalDayChangeValue);
+      dayChangeEl.className = totalDayChangeValue >= 0 ? 'value-positive' : 'value-negative';
+      dayChangePctEl.textContent = `${Number.isFinite(dayChangePct) ? dayChangePct.toFixed(2) : '0.00'}%`;
+      dayChangePctEl.className = totalDayChangeValue >= 0 ? 'value-positive' : 'value-negative';
+    }
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
+    function formatCurrency(value) {
+      return Number(value).toLocaleString(undefined, {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSignedCurrency(value) {
+      const formatted = formatCurrency(Math.abs(value));
+      return `${value >= 0 ? '+' : '-'}${formatted}`;
+    }
+
+    function formatDailyChange(delta, percent) {
+      if (delta == null || percent == null) {
+        return '—';
+      }
+      const valueClass = delta >= 0 ? 'value-positive' : 'value-negative';
+      const formattedDelta = formatSignedCurrency(delta);
+      return `<span class="${valueClass}">${formattedDelta}<br>${percent.toFixed(2)}%</span>`;
+    }
+
+    async function refreshQuotes({ force = false } = {}) {
+      if (!holdings.length) {
+        return;
+      }
+      try {
+        const quotes = {};
+        for (const holding of holdings) {
+          quotes[holding.symbol] = await fetchQuote(holding.symbol, { force });
+        }
+        renderPortfolio(quotes);
+        lastUpdatedEl.textContent = new Date().toLocaleTimeString();
+      } catch (error) {
+        console.error('Failed to refresh quotes', error);
+        lastUpdatedEl.textContent = 'Error';
+      }
+    }
+
+    portfolioBody.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) {
+        return;
+      }
+      const symbol = button.dataset.symbol;
+      if (button.dataset.action === 'edit') {
+        startEdit(symbol);
+      } else if (button.dataset.action === 'delete') {
+        deleteHolding(symbol);
+      }
+    });
+
+    function startEdit(symbol) {
+      const holding = holdings.find((item) => item.symbol === symbol);
+      if (!holding) {
+        return;
+      }
+      editingSymbol = symbol;
+      symbolInput.value = holding.symbol;
+      quantityInput.value = holding.quantity;
+      costInput.value = holding.avgCost;
+      noteInput.value = holding.note || '';
+      submitButton.textContent = 'Update holding';
+      cancelEditBtn.style.display = 'inline-flex';
+      symbolInput.focus();
+    }
+
+    function deleteHolding(symbol) {
+      const confirmDelete = confirm(`Remove ${symbol} from your portfolio?`);
+      if (!confirmDelete) {
+        return;
+      }
+      holdings = holdings.filter((item) => item.symbol !== symbol);
+      saveHoldings();
+      renderPortfolio();
+      refreshQuotes({ force: true });
     }
   </script>
 </body>
