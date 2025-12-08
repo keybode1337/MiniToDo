@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generátor barevných palet</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --surface: #0b1223;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --chip: #1e293b;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05), transparent 35%),
+        radial-gradient(circle at 80% 10%, rgba(255, 255, 255, 0.05), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      padding: 48px 24px 64px;
+      display: flex;
+      justify-content: center;
+    }
+
+    main {
+      width: min(1200px, 100%);
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1000px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px 26px;
+      backdrop-filter: blur(12px);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 36px);
+      letter-spacing: -0.02em;
+    }
+
+    p.lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 14px; }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1fr;
+    }
+
+    .field {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="color"] {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    button {
+      background: linear-gradient(120deg, #22d3ee, #a855f7);
+      border: none;
+      color: #0f172a;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+      box-shadow: 0 12px 24px rgba(168, 85, 247, 0.25);
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.03); }
+    button:active { transform: translateY(1px); box-shadow: none; }
+
+    .inline-buttons { display: flex; gap: 10px; }
+
+    .swatches {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    }
+
+    .swatch {
+      background: var(--panel);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .swatch .color {
+      height: 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .swatch .meta {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meta .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--chip);
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta strong { font-size: 15px; letter-spacing: 0.01em; }
+
+    .section-title {
+      margin: 24px 0 12px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .scheme-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .scheme-card {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+    }
+
+    .scheme-card input { margin: 0; }
+
+    .dots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 56px;
+      justify-items: center;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #475569;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .palette-scale {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 10px;
+    }
+
+    .shade {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 12px 10px 10px;
+      background: var(--panel);
+    }
+
+    .shade .chip {
+      height: 42px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .shade .label { color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+    .shade strong { font-size: 14px; }
+
+    .usage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .usage-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .usage-card .block {
+      height: 64px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .helpers { display: flex; gap: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel">
+      <h1>Generátor barevných palet</h1>
+      <p class="lead">Zadej výchozí barvu a vyzkoušej různé harmonizační schémata. Kombinace se řídí barevným kruhem stejně jako ve Figma náhledech.</p>
+
+      <div class="controls">
+        <div>
+          <label for="hexInput">Primární barva</label>
+          <div class="field">
+            <input type="color" id="colorPicker" value="#d81b60" aria-label="Zvol barvu" />
+            <input type="text" id="hexInput" value="#d81b60" aria-label="Hex kód" />
+            <button id="randomBtn" type="button" title="Náhodná barva">🎲</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="schemeSelect">Kombinace na barevném kruhu</label>
+          <div class="field">
+            <select id="schemeSelect">
+              <option value="auto">Auto (náhodně)</option>
+              <option value="analogous">Analogická</option>
+              <option value="complementary">Komplementární</option>
+              <option value="split">Rozdělená komplementární</option>
+              <option value="triadic">Triadická</option>
+              <option value="tetradic">Tetradická</option>
+              <option value="square">Čtvercová</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-buttons">
+          <button id="generateBtn" type="button">Generovat paletu</button>
+          <div class="badge" id="schemeBadge">Auto · 4 kombinace</div>
+        </div>
+      </div>
+
+      <h3 class="section-title">Schémata jako na obrázku</h3>
+      <div class="scheme-grid" id="schemeGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h3 class="section-title">Výsledná paleta</h3>
+      <div class="palette-scale" id="paletteScale"></div>
+
+      <h3 class="section-title">Kombinační barvy</h3>
+      <div class="swatches" id="swatchGrid"></div>
+
+      <h3 class="section-title">Jak paletu použít</h3>
+      <div class="usage" id="usage"></div>
+    </section>
+  </main>
+
+  <script>
+    const colorPicker = document.getElementById('colorPicker');
+    const hexInput = document.getElementById('hexInput');
+    const schemeSelect = document.getElementById('schemeSelect');
+    const paletteScale = document.getElementById('paletteScale');
+    const swatchGrid = document.getElementById('swatchGrid');
+    const schemeGrid = document.getElementById('schemeGrid');
+    const schemeBadge = document.getElementById('schemeBadge');
+    const usage = document.getElementById('usage');
+
+    const schemes = {
+      auto: {
+        label: 'Auto',
+        description: 'Náhodně vybere jednu z kombinací pro překvapivé výsledky.',
+        offsets: () => schemes[randomSchemeName()].offsets,
+      },
+      analogous: {
+        label: 'Analogická',
+        description: 'Využívá sousední barvy na kruhu pro přirozenou harmonii.',
+        offsets: () => [-30, 0, 30],
+      },
+      complementary: {
+        label: 'Komplementární',
+        description: 'Vytváří kontrast s protilehlou barvou.',
+        offsets: () => [0, 180],
+      },
+      split: {
+        label: 'Rozdělená komplementární',
+        description: 'Primární barva + dvě sousední barvy jejího opaku.',
+        offsets: () => [0, 150, -150],
+      },
+      triadic: {
+        label: 'Triadická',
+        description: 'Tři barvy vzdálené o 120° pro vyváženost.',
+        offsets: () => [0, 120, -120],
+      },
+      tetradic: {
+        label: 'Tetradická',
+        description: 'Dva komplementární páry pro bohatou škálu.',
+        offsets: () => [0, 60, 180, 240],
+      },
+      square: {
+        label: 'Čtvercová',
+        description: 'Čtyři barvy s 90° rozestupem, dynamická a stabilní.',
+        offsets: () => [0, 90, 180, 270],
+      },
+    };
+
+    const shadeStops = [95, 88, 81, 74, 66, 58, 50, 42, 35, 28];
+    const shadeLabels = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
+
+    function randomSchemeName() {
+      const keys = ['analogous', 'complementary', 'split', 'triadic', 'tetradic', 'square'];
+      return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    function clamp(num, min, max) { return Math.min(Math.max(num, min), max); }
+
+    function hexToHsl(hex) {
+      const sanitized = hex.replace('#', '');
+      const bigint = parseInt(sanitized.length === 3
+        ? sanitized.split('').map(c => c + c).join('')
+        : sanitized, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      const r1 = r / 255, g1 = g / 255, b1 = b / 255;
+      const max = Math.max(r1, g1, b1), min = Math.min(r1, g1, b1);
+      let h, s, l = (max + min) / 2;
+      if (max === min) { h = s = 0; }
+      else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r1: h = (g1 - b1) / d + (g1 < b1 ? 6 : 0); break;
+          case g1: h = (b1 - r1) / d + 2; break;
+          default: h = (r1 - g1) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360; // wrap
+      s /= 100; l /= 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+      const m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      const to255 = v => Math.round((v + m) * 255);
+      return `#${[to255(r), to255(g), to255(b)]
+        .map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function buildShades(baseHex) {
+      const { h, s } = hexToHsl(baseHex);
+      return shadeStops.map(l => hslToHex(h, s, l));
+    }
+
+    function resolveOffsets(config) {
+      const offsets = typeof config.offsets === 'function' ? config.offsets() : config.offsets;
+      return Array.isArray(offsets) ? offsets : [];
+    }
+
+    function buildSchemeColors(baseHex, offsets) {
+      const base = hexToHsl(baseHex);
+      const uniqueOffsets = [...new Set([0, ...offsets])];
+      return uniqueOffsets.map(off => hslToHex(
+        base.h + off,
+        clamp(base.s + (Math.sign(off) * 2), 25, 95),
+        base.l
+      ));
+    }
+
+    function renderScale(shades) {
+      paletteScale.innerHTML = '';
+      shades.forEach((hex, idx) => {
+        const div = document.createElement('div');
+        div.className = 'shade';
+        div.innerHTML = `
+          <div class="chip" style="background:${hex}"></div>
+          <div class="label">${shadeLabels[idx]}</div>
+          <strong>${hex.toUpperCase()}</strong>
+        `;
+        paletteScale.appendChild(div);
+      });
+    }
+
+    function renderSwatches(colors) {
+      swatchGrid.innerHTML = '';
+      colors.forEach((hex, i) => {
+        const swatch = document.createElement('div');
+        swatch.className = 'swatch';
+        swatch.innerHTML = `
+          <div class="color" style="background:${hex}"></div>
+          <div class="meta">
+            <div class="tag">${i === 0 ? 'Primární' : 'Akcent ' + i}</div>
+            <strong>${hex.toUpperCase()}</strong>
+            <span style="color:var(--muted); font-size:13px;">${describeColor(hex)}</span>
+          </div>
+        `;
+        swatchGrid.appendChild(swatch);
+      });
+    }
+
+    function describeColor(hex) {
+      const { h, s, l } = hexToHsl(hex);
+      return `${h}° • ${s}% sytost • ${l}% světlo`;
+    }
+
+    function renderUsage(shades) {
+      const primary = shades[5];
+      const bold = shades[7];
+      const soft = shades[2];
+      usage.innerHTML = '';
+      const cards = [
+        { title: 'Tlačítko', text: 'Kontrastní CTA', color: primary, accent: bold },
+        { title: 'Panel', text: 'Pozadí karet', color: soft, accent: primary },
+        { title: 'Stavová hláška', text: 'Pozitivní bloky', color: shades[1], accent: shades[4] },
+      ];
+      cards.forEach(card => {
+        const el = document.createElement('div');
+        el.className = 'usage-card';
+        el.innerHTML = `
+          <div class="block" style="background:${card.color}"></div>
+          <div>
+            <div style="font-weight:700">${card.title}</div>
+            <div style="color:var(--muted); font-size:13px;">${card.text}</div>
+            <div class="helpers">
+              <span class="badge" style="border-color:${card.accent}; color:${card.accent}">#${card.accent.replace('#','')}</span>
+              <span class="badge">${describeColor(card.color)}</span>
+            </div>
+          </div>
+        `;
+        usage.appendChild(el);
+      });
+    }
+
+    function renderSchemeGrid() {
+      schemeGrid.innerHTML = '';
+      Object.entries(schemes).forEach(([key, value]) => {
+        if (key === 'auto') return;
+        const card = document.createElement('label');
+        card.className = 'scheme-card';
+        card.innerHTML = `
+          <div class="dots">${renderDots(key)}</div>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="radio" name="scheme" value="${key}" ${schemeSelect.value === key ? 'checked' : ''} />
+              <strong>${value.label}</strong>
+            </div>
+            <div style="color:var(--muted); font-size:13px;">${value.description}</div>
+          </div>
+        `;
+        card.querySelector('input').addEventListener('change', () => {
+          schemeSelect.value = key;
+          generate();
+        });
+        schemeGrid.appendChild(card);
+      });
+    }
+
+    function renderDots(key) {
+      const dot = '<span class="dot"></span>';
+      switch (key) {
+        case 'analogous': return `${dot}${dot}${dot}`;
+        case 'complementary': return `${dot}${dot}${dot}`;
+        case 'split': return `${dot}${dot}${dot}`;
+        case 'triadic': return `${dot}${dot}${dot}`;
+        case 'tetradic': return `${dot}${dot}${dot}`;
+        case 'square': return `${dot}${dot}${dot}`;
+        default: return `${dot}`;
+      }
+    }
+
+    function syncHexInput(value) {
+      const hex = value.startsWith('#') ? value : `#${value}`;
+      if (/^#([0-9a-fA-F]{3}){1,2}$/.test(hex)) {
+        colorPicker.value = hex;
+        hexInput.value = hex.toLowerCase();
+      }
+    }
+
+    function randomHex() {
+      const num = Math.floor(Math.random() * 0xffffff);
+      return `#${num.toString(16).padStart(6, '0')}`;
+    }
+
+    function generate() {
+      const schemeName = schemeSelect.value;
+      let base = hexInput.value.trim();
+      if (!base.startsWith('#')) base = `#${base}`;
+      if (!/^#([0-9a-fA-F]{3}){1,2}$/.test(base)) return;
+      syncHexInput(base);
+
+      const chosenScheme = schemeName === 'auto'
+        ? (() => { const key = randomSchemeName(); return { key, config: schemes[key] }; })()
+        : { key: schemeName, config: schemes[schemeName] || schemes.analogous };
+
+      const offsets = resolveOffsets(chosenScheme.config);
+      const shades = buildShades(base);
+      const combos = buildSchemeColors(base, offsets);
+      const badgeLabel = schemeName === 'auto'
+        ? `Auto → ${chosenScheme.config.label}`
+        : chosenScheme.config.label;
+
+      schemeBadge.textContent = `${badgeLabel} · ${combos.length} kombinací`;
+      renderScale(shades);
+      renderSwatches(combos);
+      renderUsage(shades);
+    }
+
+    colorPicker.addEventListener('input', e => {
+      syncHexInput(e.target.value);
+      generate();
+    });
+
+    hexInput.addEventListener('input', e => {
+      syncHexInput(e.target.value);
+    });
+
+    schemeSelect.addEventListener('change', generate);
+    document.getElementById('generateBtn').addEventListener('click', generate);
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      const hex = randomHex();
+      syncHexInput(hex);
+      if (schemeSelect.value === 'auto') schemeSelect.value = randomSchemeName();
+      generate();
+    });
+
+    renderSchemeGrid();
+    generate();
+  </script>
+</body>
+</html>
